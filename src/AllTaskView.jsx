@@ -3,8 +3,10 @@ import { useState, useEffect } from "react";
 function AllTaskView({ userId, refreshTrigger }) {
     let [showTask, setShowTask] = useState([]);
     let[filter,setFilter] = useState("all");
+    let[loading,setLoading] = useState(false);
 
     let fetchTask = async () => {
+        setLoading(true);
         try {
             let response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/todo/getAllTasks/${userId}`, {
                 method: "GET",
@@ -23,6 +25,8 @@ function AllTaskView({ userId, refreshTrigger }) {
         } catch (error) {
             alert("Server error!");
             console.log("catch error :", error);
+        } finally{
+            setLoading(false);
         }
     }
 
@@ -34,6 +38,7 @@ function AllTaskView({ userId, refreshTrigger }) {
         let confirmTask = confirm("Are you sure ! You have completed this task?");
 
         if (confirmTask) {
+            setLoading(true);
             try {
                 let response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/todo/isDoneTrueTask/${taskId}`, {
                     method: "PUT",
@@ -44,7 +49,7 @@ function AllTaskView({ userId, refreshTrigger }) {
 
                 let result = await response.json();
                 if (result.success) {
-                    alert("Tasks completed successfully!");
+                    // alert("Tasks completed successfully!");
                     fetchTask();
                 } else {
                     alert("No any task found !");
@@ -53,6 +58,8 @@ function AllTaskView({ userId, refreshTrigger }) {
             } catch (error) {
                 alert("Server error!");
                 console.log("catch error :", error);
+            } finally{
+                setLoading(false);
             }
         } else {
             alert("Please complete your task!");
@@ -63,6 +70,7 @@ function AllTaskView({ userId, refreshTrigger }) {
         let confirmTask = confirm("Are you sure ! You want to delete this task?");
         
         if (confirmTask) {
+            setLoading(true);
             try {
                 let response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/todo/deleteTask/${taskId}`, {
                     method: "DELETE",
@@ -73,7 +81,6 @@ function AllTaskView({ userId, refreshTrigger }) {
 
                 let result = await response.json();
                 if (result.success) {
-                    alert("Task deleted successfully!");
                     fetchTask();
                 } else {
                     alert("Task is not deleted!")
@@ -81,6 +88,9 @@ function AllTaskView({ userId, refreshTrigger }) {
             } catch (error) {
                 alert("Server error!");
                 console.log("Catch error:", error);
+            } finally{
+                setLoading(false);
+                //  alert("Task deleted successfully!");
             }
         } else {
             alert("No any action by user!");
@@ -128,68 +138,38 @@ function AllTaskView({ userId, refreshTrigger }) {
                     Completed ✓
                 </button>
             </div>
-
-            {/* टास्क लिस्ट */}
-            {filteredTasks.length === 0 ? (
-                <div className="text-center py-8 bg-slate-900/50 rounded-2xl border border-slate-800 border-dashed animate-fade-in">
+           {loading ? (
+                <div className="flex flex-col items-center justify-center py-12 gap-3 text-slate-400">
+                    {/* टैलविंड का एनिमेटेड स्पिनर */}
+                    <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+                    <p className="text-sm font-medium tracking-wide text-slate-400">Connecting to server...</p>
+                </div>
+            ) : filteredTasks.length === 0 ? (
+                <div className="text-center py-8 bg-slate-900/50 rounded-2xl border border-slate-800 border-dashed">
                     <p className="text-slate-500 font-medium">No {filter !== "all" ? filter : ""} tasks found!</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 max-h-[400px] overflow-y-auto pr-1 custom-scrollbar">
-                    {/* 🌟 अब यहाँ filteredTasks पर लूप चल रहा है भाई */}
                     {filteredTasks.map((task) => {
                         return (
-                            <div 
-                                key={task._id} 
-                                className={`flex flex-col p-4 bg-slate-950 rounded-xl border transition-all duration-300 ${task.isDone ? "border-slate-900 opacity-60 bg-slate-900/30" : "border-slate-800 hover:border-slate-700 shadow-md"}`}
-                            >
+                            <div key={task._id} className={`flex flex-col p-4 bg-slate-950 rounded-xl border transition-all duration-300 ${task.isDone ? "border-slate-900 opacity-60 bg-slate-900/30" : "border-slate-800 hover:border-slate-700 shadow-md"}`}>
                                 <div className="flex items-start justify-between w-full">
                                     <div className="flex flex-col gap-1.5 flex-1 min-w-0 mr-3">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <h3 className={`font-semibold text-base break-words text-slate-100 ${task.isDone ? "line-through text-slate-500" : ""}`}>
-                                                {task.taskName}
-                                            </h3>
-                                            {task.category && (
-                                                <span className="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md bg-indigo-950 text-indigo-400 border border-indigo-900/50">
-                                                    {task.category}
-                                                </span>
-                                            )}
+                                            <h3 className={`font-semibold text-base break-words text-slate-100 ${task.isDone ? "line-through text-slate-500" : ""}`}>{task.taskName}</h3>
+                                            {task.category && <span className="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md bg-indigo-950 text-indigo-400 border border-indigo-900/50">{task.category}</span>}
                                         </div>
-                                        
-                                        {task.description && (
-                                            <p className={`text-xs text-slate-400 break-words leading-relaxed ${task.isDone ? "line-through text-slate-600" : ""}`}>
-                                                {task.description}
-                                            </p>
-                                        )}
-
-                                        <span className={`text-[10px] font-medium w-max px-2 py-0.5 rounded ${task.isDone ? "bg-emerald-950/50 text-emerald-400" : "bg-amber-950/50 text-amber-400"}`}>
-                                            {task.isDone ? "✓ Completed" : "⏳ Pending"}
-                                        </span>
+                                        {task.description && <p className={`text-xs text-slate-400 break-words leading-relaxed ${task.isDone ? "line-through text-slate-600" : ""}`}>{task.description}</p>}
+                                        <span className={`text-[10px] font-medium w-max px-2 py-0.5 rounded ${task.isDone ? "bg-emerald-950/50 text-emerald-400" : "bg-amber-950/50 text-amber-400"}`}>{task.isDone ? "✓ Completed" : "⏳ Pending"}</span>
                                     </div>
-
                                     <div className="flex items-center gap-2 pt-1 flex-shrink-0">
-                                        <input 
-                                            type="checkbox" 
-                                            checked={task.isDone}
-                                            disabled={task.isDone}
-                                            onChange={() => handleCheckBox(task._id)}
-                                            className="w-5 h-5 rounded-lg border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-900 cursor-pointer disabled:cursor-not-allowed transition-all duration-200"
-                                        />
-                                        <button 
-                                            onClick={() => handleDeleteTask(task._id)}
-                                            className="text-slate-400 hover:text-rose-400 p-1 rounded transition-colors duration-150 cursor-pointer"
-                                            title="Delete Task"
-                                        >
-                                            🗑️
-                                        </button>
+                                        <input type="checkbox" checked={task.isDone} disabled={task.isDone || loading} onChange={() => handleCheckBox(task._id)} className="w-5 h-5 rounded-lg border-slate-700 bg-slate-800 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-slate-900 cursor-pointer disabled:cursor-not-allowed transition-all duration-200" />
+                                        <button disabled={loading} onClick={() => handleDeleteTask(task._id)} className="text-slate-400 hover:text-rose-400 p-1 rounded transition-colors duration-150 cursor-pointer disabled:opacity-30" title="Delete Task">🗑️</button>
                                     </div>
                                 </div>
-
                                 {task.date && (
                                     <div className="w-full text-right mt-3 border-t border-slate-900/50 pt-2">
-                                        <span className="text-[10px] text-slate-500 font-medium tracking-wide">
-                                            📅 {new Date(task.date).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
-                                        </span>
+                                        <span className="text-[10px] text-slate-500 font-medium tracking-wide">📅 {new Date(task.date).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span>
                                     </div>
                                 )}
                             </div>
@@ -200,5 +180,4 @@ function AllTaskView({ userId, refreshTrigger }) {
         </div>
     )
 }
-
 export default AllTaskView;

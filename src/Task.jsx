@@ -11,6 +11,8 @@ function Task({userId}){
     })
     let [submittedData,setSubmittedData] = useState(null);
     let [refreshTrigger,setRefreshTrigger] = useState(false);
+      let [loading,setLoading] = useState(false);
+
 
     let handleTaskInput = (event)=>{
         setTaskInput((currValue)=>{
@@ -25,6 +27,7 @@ function Task({userId}){
     let handleSubmit = async(event)=>{
         event.preventDefault();
         if(taskInput.taskName.trim() !== ""){
+            setLoading(true);
             try{
                  let response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/todo/createTask`,{
                     method:"POST",
@@ -42,7 +45,6 @@ function Task({userId}){
 
                  let result = await response.json();
                  if(result.success){
-                    alert("Task created successfully!");
                     setSubmittedData(result.data);
                     setRefreshTrigger((prev)=>!prev);
                     setTaskInput({
@@ -56,6 +58,8 @@ function Task({userId}){
             } catch(error){
                 console.log("catch error:",error);
                 alert("Server is not responding!");
+            } finally{
+                setLoading(false);
             }
         } else{
             alert("Task can not be empty!");
@@ -96,13 +100,19 @@ function Task({userId}){
                     onChange={handleTaskInput}
                     className="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-transparent transition-all duration-200 text-sm"
                 />
-                
-                <button 
-                    type="submit"
-                    className="w-full mt-1 py-2.5 bg-slate-800 hover:bg-indigo-600 border border-slate-700 hover:border-indigo-500 text-slate-200 hover:text-white font-semibold rounded-xl transition-all duration-200 active:scale-95 cursor-pointer text-sm shadow-inner"
-                >
-                    Add Task
-                </button>
+            <button
+               type="submit"
+               disabled={loading}
+               className="w-full mt-1 py-2.5 bg-slate-800 hover:bg-indigo-600 border border-slate-700 hover:border-indigo-500 text-slate-200 hover:text-white font-semibold rounded-xl transition-all duration-200 active:scale-95 cursor-pointer text-sm shadow-inner flex items-center justify-center gap-2"
+            >{loading ? (
+        <>
+            {/* बटन के अंदर छोटा स्पिनर ⏳ */}
+            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+            <span>Saving Task...</span>
+        </>
+    ) : (
+        "Add Task"
+    )}</button>
             </form>
 
             {/* डिवाइडर लाइन */}
